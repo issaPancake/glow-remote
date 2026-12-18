@@ -48,8 +48,9 @@ footer label:focus-within{outline:2px solid white}#note:not(:empty){margin:10px 
 <label for="level"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M20 20l-1.6-1.6M4 20l1.6-1.6M20 4l-1.6 1.6"/></svg>Brightness <output id="percent"></output></label>
 <input id="level" type="range" min="1" max="100" value="55">
 </article>
+<div id="savedColors" hidden><section><h2>Favorites</h2><button id="edit" hidden>Edit</button></section><div id="favorites"></div></div>
 <h2>Scenes</h2><div id="scenes"></div>
-<footer><label><input type="color" id="color" aria-label="Choose color"><span id="hex"></span></label><button id="save"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3 12C-2 4 7 0 12 6 17 0 26 4 21 12Z"/></svg>Save to Favorites</button></footer><p id="feedback" role="status"></p><section><h2>Favorites</h2><button id="edit" hidden>Edit</button></section><div id="favorites"></div>
+<footer><label><input type="color" id="color" aria-label="Choose color"><span id="hex"></span></label><button id="save"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3 12C-2 4 7 0 12 6 17 0 26 4 21 12Z"/></svg>Save to Favorites</button></footer><p id="feedback" role="status"></p>
 </main>
 <script>
 const icons=[
@@ -237,7 +238,8 @@ function highlight(){
 }
 function draw(){
  list.replaceChildren()
- if(!favorites.length){editing=false;list.textContent='Save a color and brightness to see it here.'}
+ el('savedColors').hidden=!favorites.length
+ if(!favorites.length)editing=false
  el('edit').hidden=!favorites.length
  el('edit').textContent=editing?'Done':'Edit'
  favorites.forEach(([color,pct],i)=>{
