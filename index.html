@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Glow · LED strip</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:#fff;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#090b15;--c:#9f5eff;--level:55%;color-scheme:dark}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 340px 370px at calc(50% + 145px) 180px,color-mix(in srgb,var(--c) 52%,transparent),transparent),radial-gradient(ellipse 360px 390px at calc(50% - 160px) 290px,#264894,transparent),linear-gradient(#171931,#080912 85%);z-index:-1}
+main{max-width:460px;margin:auto;padding:max(19px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+header,section,footer,label,button,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{justify-content:center;font-family:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer;padding:0 16px;min-height:44px;border-radius:30px;background:#ffffff16;border:1px solid #ffffff25;transition:transform .18s,background .25s}
+button:active{transform:scale(.94)}button:disabled{opacity:.5}
+svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+strong{font-size:35px;letter-spacing:-1.5px}header{padding:0 3px 17px}
+article,footer{border-radius:32px;background:linear-gradient(145deg,#ffffff1e,#ffffff0b);border:1px solid #ffffff29;box-shadow:inset 0 1px #ffffff14,0 14px 42px #02031533;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);padding:18px}
+h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:-.45px}p{font-size:13px;color:#d5d6ea;line-height:1.45}#status{margin-top:3px}#status:before{content:"";display:inline-block;width:7px;height:7px;background:#c4c5dd;border-radius:50%;margin-right:6px}#status.live:before{background:#52ee9b}
+.row{gap:0;background:#08072150;border-radius:30px;padding:3px}.row button{border:0;min-height:38px;background:transparent;padding:0 14px}.row [aria-pressed=true]{background:#fcfaff;color:#222138;box-shadow:0 2px 6px #0002}
+canvas{display:block;margin:18px auto 20px;width:min(61vw,29vh,260px);border-radius:50%;touch-action:none;box-shadow:0 0 0 6px #ffffff12,0 0 0 7px #ffffff26,0 6px 36px #01021842;transition:opacity .3s}
+label{font-size:15px;font-weight:550}output{margin-left:auto;font-variant-numeric:tabular-nums;color:#e4e2fa}
+input[type=range]{width:100%;appearance:none;-webkit-appearance:none;background:transparent;height:38px;margin:0 0 -9px;cursor:pointer}
+input::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(to right,#fff var(--level),#ffffff35 var(--level))}
+input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:#fff;width:26px;height:26px;border-radius:50%;margin-top:-9px;box-shadow:0 2px 8px #0005}
+h2{font-size:22px;letter-spacing:-.65px;margin:18px 3px 12px}
+#scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#scenes button{position:relative;align-items:start;flex-direction:column;border-radius:21px;gap:9px;padding:13px 15px;background:radial-gradient(ellipse at top left,var(--t),transparent 110%),#1c1c2a;box-shadow:inset 0 1px #ffffff0d}
+#scenes svg{color:color-mix(in srgb,var(--s) 46%,white);width:25px;height:25px}
+#scenes [aria-pressed=true]{outline:2px solid white;outline-offset:-2px}
+footer{margin-top:16px;border-radius:24px;padding:9px 11px;gap:6px}
+footer button{padding:0 12px}footer label{position:relative;font-size:13px;margin-right:auto;cursor:pointer;min-height:44px}
+footer label:before{content:"";width:29px;height:29px;border-radius:50%;background:var(--c);border:2px solid #ffffff75}
+input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+footer label:focus-within{outline:2px solid white}#note:not(:empty){margin:10px 4px}
+@media(max-width:360px){main{padding-inline:10px}footer button,.row button{padding:0 9px}article{padding:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+#feedback{margin:8px 4px 0;color:#e8dfef}
+#favorites{display:flex;gap:8px;flex-wrap:wrap}
+#favorites button{padding:6px 12px 6px 7px}
+#favorites button:before{content:"";background:var(--swatch);width:30px;height:30px;border:1px solid #fff5;border-radius:50%}
+#favorites [aria-pressed=true]{outline:2px solid white}
+#edit{background:none;border:none;color:#c1bcff}
+#save{font-size:13px}
+</style>
+<main>
+<header><strong>Glow</strong><button id="link">Connect</button></header><p id="note" role="status" style="overflow-wrap:anywhere">Open in Bluefy to connect on iPhone.</p><label style="justify-content:flex-start;min-height:44px;font-size:13px"><input type="checkbox" id="allDevices">Show all Bluetooth devices</label><label style="justify-content:flex-start;min-height:40px;font-size:13px"><input type="checkbox" id="share" checked>Release after 15 seconds of inactivity</label>
+<article>
+<section><div><h1>LED Strip</h1><p id="status" role="status">Preview mode</p></div><div class="row"><button id="on" aria-pressed="true">On</button><button id="off" aria-pressed="false">Off</button></div></section>
+<canvas id="wheel" width="560" height="560" aria-label="Color wheel. You can also use the color input below."></canvas>
+<label for="level"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M20 20l-1.6-1.6M4 20l1.6-1.6M20 4l-1.6 1.6"/></svg>Brightness <output id="percent"></output></label>
+<input id="level" type="range" min="1" max="100" value="55">
+</article>
+<h2>Scenes</h2><div id="scenes"></div>
+<footer><label><input type="color" id="color" aria-label="Choose color"><span id="hex"></span></label><button id="save"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3 12C-2 4 7 0 12 6 17 0 26 4 21 12Z"/></svg>Save to Favorites</button></footer><p id="feedback" role="status"></p><section><h2>Favorites</h2><button id="edit" hidden>Edit</button></section><div id="favorites"></div>
+</main>
+<script>
+const icons=[
+'M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 3v4M3 7l3 3M21 7l-3 3',
+'M7 6h10q3 0 4 5l1 6q-1 4-5-1H7q-4 5-5 1l1-6q1-5 4-5M6 11h4M8 9v4m7-1h.1m2-2h.1',
+'M2 6q2 2 5 0t5 0 5 0 5 0M2 12q2 2 5 0t5 0 5 0 5 0M2 18q2 2 5 0t5 0 5 0 5 0',
+'M11 2C17 6 13 10 17 11Q19 10 18 7C27 20 12 26 6 19Q1 14 7 8Q6 12 9 12Q13 8 11 2Z',
+'M12 12C-3 9 7-2 12 8C17-2 27 9 12 12C27 15 17 26 12 16C7 26-3 15 12 12Z',
+'M9 17C9 14 5 14 5 9a7 7 0 1 1 14 0c0 5-4 5-4 8ZM10 21h4'
+]
+function powerUI(on){
+ for(const id of ['on','off'])el(id).setAttribute('aria-pressed',String((id==='on')===on))
+ wheel.style.opacity=on?1:.3
+}
+const el=id=>document.getElementById(id),wheel=el('wheel'),ctx=wheel.getContext('2d'),level=el('level'),link=el('link')
+let rgb=[159,94,255],device,channel,timer,writing=false,queue=[]
+function tint(h,s){
+ return [0,4,2].map(n=>{let k=(n+h*3/Math.PI+5)%6;return Math.round(255*(1-s*Math.max(0,Math.min(k,4-k,1))))})
+}
+const pixels=ctx.createImageData(560,560)
+for(let i=0;i<560*560;i++){
+ let x=i%560-280,y=Math.floor(i/560)-280
+ pixels.data.set([...tint(Math.atan2(y,x)+Math.PI/6,Math.min(1,Math.hypot(x,y)/280)),255],4*i)
+}
+function render(){highlight()
+ let hex='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('')
+ el('color').value=hex;el('hex').textContent=hex.toUpperCase()
+ el('percent').textContent=level.value+'%'
+ document.body.style.setProperty('--c',hex)
+ document.body.style.setProperty('--level',level.value+'%')
+ for(const b of el('scenes').children)b.setAttribute('aria-pressed',String(b.dataset.hex===hex&&b.dataset.level===level.value))
+ ctx.putImageData(pixels,0,0)
+ let [r,g,b]=rgb,m=Math.max(...rgb),d=m-Math.min(...rgb)
+ let a=d?Math.PI/3*(m===r?(g-b)/d:m===g?2+(b-r)/d:4+(r-g)/d):0
+ let radius=m?Math.min(257,280*d/m):0
+ ctx.beginPath();ctx.arc(280+radius*Math.cos(a-Math.PI/6),280+radius*Math.sin(a-Math.PI/6),17,0,Math.PI*2)
+ ctx.lineWidth=12;ctx.strokeStyle='#0005';ctx.stroke();ctx.lineWidth=7;ctx.strokeStyle='white';ctx.stroke()
+}
+function statusText(s){el('status').classList.toggle('live',s.startsWith('Connected'));el('status').textContent=s}
+let idleTimer
+function releaseStrip(){
+ if(!channel)return
+ try{device.gatt.disconnect()}catch{el('note').textContent='Disconnect failed. Close Bluefy to release the strip.';return}
+ reset()
+ el('note').textContent='Disconnected. Another device can now try Connect.'
+}
+function scheduleRelease(){
+ clearTimeout(idleTimer)
+ if(channel&&el('share').checked)idleTimer=setTimeout(releaseStrip,15000)
+}
+el('share').onchange=()=>{
+ scheduleRelease()
+ if(channel)el('note').textContent=el('share').checked?'Sharing enabled. Disconnect to hand off immediately.':'Tap Disconnect to hand off control.'
+}
+function leavePage(){
+ if(el('share').checked&&channel)releaseStrip()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leavePage()})
+window.addEventListener('pagehide',leavePage)
+function reset(){
+ clearTimeout(idleTimer)
+ if(channel)el('note').textContent='Disconnected. Tap Connect to control the strip.'
+ document.querySelector('h1').textContent='LED Strip';channel=null;queue=[];clearTimeout(timer);timer=undefined;link.textContent='Connect';statusText('Preview mode')
+}
+const available=()=>typeof navigator.bluetooth?.requestDevice==='function'
+el('note').textContent=available()?'Glow 8 · Tap Connect to take control.':'Bluetooth unavailable here. On iPhone, paste this link into Bluefy.'
+link.onclick=async()=>{
+ if(channel){releaseStrip();return}
+ const notice=el('note')
+if(!available()){statusText('Bluetooth unavailable');notice.textContent='This browser cannot scan. Open this URL inside Bluefy and allow Bluetooth access.';return}
+let stage='1 · Device picker'
+const reason=e=>[e?.name,e?.message].filter(Boolean).join(' · ')||String(typeof e==='object'?JSON.stringify(e):e)
+const uuid=id=>'0000'+id+'-0000-1000-8000-00805f9b34fb'
+const services=['ffd5','ffe5','ff00','fff0','ffe0','ffd0'].map(uuid)
+link.textContent='Scanning…'
+statusText('Waiting for device')
+notice.textContent='Select LED Strip from the Bluetooth list.'
+const wait=setTimeout(()=>{notice.textContent='Still waiting? Close HappyLighting, check Bluetooth access for Bluefy, then reload this page and retry.'},10000)
+ link.disabled=true
+ try{
+ let known=''
+ try{known=localStorage.getItem('glow.stripName')||''}catch{}
+ const scope=el('allDevices').checked?{acceptAllDevices:true}:{filters:[known?{name:known}:{namePrefix:'QHM-'}]}
+ device=await navigator.bluetooth.requestDevice({...scope,optionalServices:services})
+ clearTimeout(wait)
+stage='2 · Strip selection';const selected=device
+if(!/^QHM-/i.test(selected.name||''))throw Error('Please choose your QHM strip from the list.')
+link.textContent='Connecting…'
+notice.textContent='Looking for a compatible lighting service…'
+ stage='3 · Bluetooth connection';selected.addEventListener?.('gattserverdisconnected',()=>{if(device===selected)reset()},{once:true})
+ statusText('Checking '+selected.name+'…')
+ const server=await selected.gatt.connect()
+ stage='4 · Service discovery'
+ let found=[],details=[]
+ try{found=Array.from(await server.getPrimaryServices())}catch(e){details.push(reason(e))}
+ if(!found.length&&server.getPrimaryService){
+ for(const id of services){try{found.push(await server.getPrimaryService(id))}catch(e){if(!details.length)details.push(reason(e))}}
+ }
+ if(!found.length)throw Error('No services found. '+details.join(' '))
+ stage='5 · Lighting controls'
+ for(const service of found){
+ try{
+ const chars=Array.from(await service.getCharacteristics())
+ details.push(String(service.uuid).slice(0,8)+' → '+chars.map(c=>String(c.uuid).slice(0,8)).join(', '))
+ channel=chars.find(c=>/^(0000)?(ffd9|ffe9|ff01)(-|$)/i.test(c.uuid)&&(c.properties?.writeWithoutResponse||c.properties?.write))
+ if(channel)break
+ }catch(e){details.push(reason(e))}
+ }
+ if(!channel)throw Error(details.join(' / ')||'No writable controls found')
+ try{localStorage.setItem('glow.stripName',selected.name)}catch{} el('allDevices').checked=false;link.textContent='Disconnect';el('status').closest('div').querySelector('h1').textContent=selected.name;statusText('Connected');el('share').onchange()
+ }catch(e){try{device?.gatt?.disconnect()}catch{} reset();statusText('Stopped at step '+stage[0]);notice.textContent=stage+' — '+reason(e)}
+ finally{clearTimeout(wait);link.disabled=false;if(!channel)link.textContent='Connect'}
+}
+async function send(bytes){
+ if(!channel)return
+ scheduleRelease(); if(queue.length&&queue[queue.length-1][0]===86)queue.pop(); queue.push(bytes)
+ if(writing)return
+ writing=true
+ while(queue.length&&channel){
+ const c=channel,data=new Uint8Array(queue.shift())
+ try{
+ if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(data)
+ else if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(data)
+ else await c.writeValue(data)
+ }catch(e){queue=[];el('note').textContent='Write failed · '+e.message}
+ }
+ writing=false
+}
+let lastColorTime=-Infinity
+function writeColor(){
+ timer=undefined
+ if(!channel)return
+ lastColorTime=performance.now()
+ send([86,...rgb.map(x=>Math.round(x*level.value/100)),0,240,170])
+}
+function change(){
+ render();powerUI(true)
+ if(!channel||timer!==undefined)return
+ const delay=50-(performance.now()-lastColorTime)
+ if(delay<=0)writeColor()
+ else timer=setTimeout(writeColor,delay)
+}
+for(const id of ['on','off'])el(id).onclick=()=>{
+ clearTimeout(timer);timer=undefined;powerUI(id==='on');send([204,id==='on'?35:36,51])
+}
+function pick(e){
+ let box=wheel.getBoundingClientRect(),x=(e.clientX-box.left)/box.width-.5,y=(e.clientY-box.top)/box.height-.5
+ rgb=tint(Math.atan2(y,x)+Math.PI/6,Math.min(1,2*Math.hypot(x,y)));change()
+}
+wheel.onpointerdown=e=>{wheel.setPointerCapture(e.pointerId);pick(e)}
+wheel.onpointermove=e=>{if(wheel.hasPointerCapture(e.pointerId))pick(e)}
+level.oninput=change
+function choose(hex){rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16));change()}
+el('color').oninput=e=>choose(e.target.value)
+for(const [name,hex,value] of [['Dusk','#ff6942',50],['Arcade','#9944ff',70],['Ocean','#00cfff',60],['Ember','#ff3200',15],['Rose','#ff398f',45],['Warm','#ffcf94',75]]){
+ let b=document.createElement('button');b.dataset.hex=hex;b.dataset.level=value;b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons.shift()+'"/></svg>'+name;b.style.setProperty('--s',hex);b.style.setProperty('--t',hex+'77');b.onclick=()=>{level.value=value;choose(hex)};el('scenes').append(b)
+}
+const key='glow.favorites.v2',list=el('favorites'),feedback=el('feedback')
+let favorites=[],editing=false,temporary=false
+function valid(x){
+ return Array.isArray(x)&&Array.isArray(x[0])&&x[0].length===3&&x[0].every(n=>Number.isInteger(n)&&n>=0&&n<=255)&&Number(x[1])>=1&&Number(x[1])<=100
+}
+try{
+ const saved=JSON.parse(localStorage.getItem(key))
+ if(Array.isArray(saved))favorites=saved.filter(valid)
+ else {
+ const old=JSON.parse(localStorage.getItem('glow.favorite'))
+ if(valid(old))favorites=[old]
+ }
+}catch{temporary=true}
+function message(text){
+ feedback.textContent=text+(temporary?' Browser storage unavailable. Changes last only until reload.':'')
+}
+function persist(text){
+ try{
+ const data=JSON.stringify(favorites)
+ localStorage.setItem(key,data)
+ temporary=localStorage.getItem(key)!==data
+ }catch{temporary=true}
+ message(text)
+}
+function match([color,pct]){return color.join()===rgb.join()&&Number(pct)===Number(level.value)}
+function highlight(){
+ Array.from(list.querySelectorAll('button')).forEach((b,i)=>b.setAttribute('aria-pressed',String(match(favorites[i]))))
+}
+function draw(){
+ list.replaceChildren()
+ if(!favorites.length){editing=false;list.textContent='Save a color and brightness to see it here.'}
+ el('edit').hidden=!favorites.length
+ el('edit').textContent=editing?'Done':'Edit'
+ favorites.forEach(([color,pct],i)=>{
+ const b=document.createElement('button')
+ b.style.setProperty('--swatch','rgb('+color.join(',')+')')
+ b.textContent=(editing?'Remove · ':'')+pct+'%'
+ b.setAttribute('aria-label',(editing?'Remove':'Apply')+' favorite '+(i+1)+', RGB '+color.join(', ')+', '+pct+'%')
+ b.onclick=()=>{
+ if(editing){favorites.splice(i,1);persist('Favorite removed.');draw();return}
+ rgb=color.slice();level.value=pct;change();message((channel?'Selected':'Previewing')+' favorite at '+pct+'%.')
+ }
+ list.append(b)
+ })
+ highlight()
+}
+el('edit').onclick=()=>{editing=!editing;draw()}
+el('save').onclick=()=>{
+ editing=false
+ const i=favorites.findIndex(match)
+ if(i===-1){favorites.unshift([rgb.slice(),level.value]);persist(temporary?'Added to Favorites.':'Saved to Favorites.')}
+ else message('Already in Favorites.')
+ draw()
+ list.children[Math.max(0,i)].scrollIntoView({block:'nearest'})
+}
+draw()
+message(favorites.length?'Tap a swatch to restore color and brightness.':'')
+render()
+</script><script>
+if ('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('./sw.js').catch(()=>{})
+</script></html>
+
+
+
